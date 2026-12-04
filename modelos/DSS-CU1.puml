@@ -1,0 +1,21 @@
+@startuml
+title DSS - CU1 Aceptar solicitud
+hide footbox
+skinparam shadowing false
+
+actor "Donante" as D
+participant ":SobrApp" as S <<sistema>>
+
+ref over D, S : CU2 - Consultar solicitudes abiertas
+
+D -> S : seleccionarSolicitud(idSolicitud)
+S --> D : detalleSolicitud
+
+D -> S : aceptarSolicitud(idSolicitud)
+alt excedentes disponibles
+  S --> D : confirmacionAceptacion
+  ref over D, S : CU3 - Proponer horario recolección
+else algún excedente ya no está disponible (6a)
+  S --> D : avisoExcedenteNoDisponible
+end
+@enduml

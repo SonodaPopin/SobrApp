@@ -1,0 +1,13 @@
+@startuml
+title DSS - CU3 Proponer horario recolección
+hide footbox
+skinparam shadowing false
+
+actor "Donante" as D
+participant ":SobrApp" as S <<sistema>>
+
+loop hasta que el horario sea válido (2a)
+  D -> S : proponerHorario(idSolicitud, fecha, horaInicio, horaFin)
+  S --> D : ordenRetiro | avisoHorarioInvalido
+end
+@enduml

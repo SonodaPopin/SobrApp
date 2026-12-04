@@ -1,0 +1,11 @@
+@startuml
+title DSS - CU2 Consultar solicitudes abiertas
+hide footbox
+skinparam shadowing false
+
+actor "Donante" as D
+participant ":SobrApp" as S <<sistema>>
+
+D -> S : consultarSolicitudesAbiertas()
+S --> D : listaSolicitudesAbiertas
+@enduml

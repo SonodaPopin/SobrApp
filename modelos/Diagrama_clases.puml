@@ -1,0 +1,104 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+
+abstract class Usuario {
+  - idUsuario : int
+  - nombre : String
+  - telefono : String
+  - correo : String
+  - comuna : String
+  - direccion : String
+  + getNombre() : String
+}
+class Donante {
+  - tipo : String
+  + publicarExcedente(e : Excedente) : void
+  + consultarSolicitudesAbiertas() : List<String>
+  + seleccionarSolicitud(idSolicitud : int) : String
+  + aceptarSolicitud(idSolicitud : int) : void
+  + rechazarSolicitud(idSolicitud : int) : void
+  + proponerHorario(idSolicitud : int, fecha : LocalDate, horaInicio : LocalTime, horaFin : LocalTime) : OrdenRetiro
+  + getSolicitudesAbiertas() : List<Solicitud>
+  + buscarSolicitud(idSolicitud : int) : Solicitud
+}
+class Receptor {
+  - tipo : String
+  - verificado : boolean
+  + isVerificado() : boolean
+}
+class Excedente {
+  - idExcedente : int
+  - descripcion : String
+  - tipoAlimento : String
+  - cantidad : int
+  - unidadMedida : String
+  - fechaVencimiento : LocalDate
+  - estado : EstadoExcedente
+  + hayDisponible(cantidadPedida : int) : boolean
+  + reservar(cantidad : int) : void
+  + getSolicitudesAbiertas() : List<Solicitud>
+  + buscarSolicitud(idSolicitud : int) : Solicitud
+  ~ agregarDetalle(d : DetalleSolicitud) : void
+  + getDescripcion() : String
+  + getCantidad() : int
+  + getEstado() : EstadoExcedente
+}
+class DetalleSolicitud {
+  - cantidadSolicitada : int
+  + esSatisfacible() : boolean
+  + reservar() : void
+  + getSolicitud() : Solicitud
+  + getCantidadSolicitada() : int
+  + getExcedente() : Excedente
+}
+class Solicitud {
+  - idSolicitud : int
+  - fechaSolicitud : LocalDate
+  - estado : EstadoSolicitud
+  + agregarDetalle(e : Excedente, cantidad : int) : void
+  + estaAbierta() : boolean
+  + aceptar() : void
+  + rechazar() : void
+  + crearOrdenRetiro(fecha : LocalDate, horaInicio : LocalTime, horaFin : LocalTime) : OrdenRetiro
+  + calcularCantidadTotal() : int
+  + getResumen() : String
+  + getIdSolicitud() : int
+  + getEstado() : EstadoSolicitud
+  + getOrdenRetiro() : OrdenRetiro
+}
+class OrdenRetiro {
+  - fechaRetiro : LocalDate
+  - horaInicio : LocalTime
+  - horaFin : LocalTime
+  - estado : EstadoOrdenRetiro
+  ~ OrdenRetiro(fecha : LocalDate, horaInicio : LocalTime, horaFin : LocalTime)
+  + getEstado() : EstadoOrdenRetiro
+}
+enum EstadoSolicitud {
+  PENDIENTE
+  ACEPTADA
+  RECHAZADA
+  CANCELADA
+}
+enum EstadoExcedente {
+  DISPONIBLE
+  RESERVADO
+  RETIRADO
+}
+enum EstadoOrdenRetiro {
+  PROGRAMADA
+  COMPLETADA
+  CANCELADA
+}
+
+Usuario <|-- Donante
+Usuario <|-- Receptor
+
+Donante "1" --> "0..*\n-excedentes" Excedente : publica
+Solicitud "1\n-solicitud" <---> "1..*\n-detalles" DetalleSolicitud
+DetalleSolicitud "0..*\n-detalles" <---> "1\n-excedente" Excedente
+Solicitud "0..*" --> "1\n-receptor" Receptor : registrada por
+Solicitud "1" *--> "0..1\n-ordenRetiro" OrdenRetiro : se coordina con
+@enduml

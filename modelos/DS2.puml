@@ -1,0 +1,67 @@
+@startuml
+title DS2 - Consultar solicitudes abiertas (consulta y cálculo)
+hide footbox
+skinparam shadowing false
+autonumber
+
+actor "Donante" as A
+participant "donante : Donante" as DO
+collections "excedentes :\nExcedente" as EXS
+participant "e : Excedente" as E
+collections "detalles :\nDetalleSolicitud" as DSS
+participant "d : DetalleSolicitud" as DS
+participant "s : Solicitud" as S
+participant "r : Receptor" as R
+
+A -> DO : consultarSolicitudesAbiertas()
+activate DO
+DO -> DO : abiertas = getSolicitudesAbiertas()
+activate DO
+loop para cada excedente
+  DO -> EXS : e = get(i)
+  activate EXS
+  deactivate EXS
+  DO -> E : getSolicitudesAbiertas()
+  activate E
+  loop para cada detalle de e
+    E -> DSS : d = get(j)
+    activate DSS
+    deactivate DSS
+    E -> DS : s = getSolicitud()
+    activate DS
+    deactivate DS
+    E -> S : estaAbierta()
+    activate S
+    S --> E : boolean
+    deactivate S
+  end
+  E --> DO : solicitudesAbiertas
+  deactivate E
+end
+deactivate DO
+
+loop para cada s en abiertas
+  DO -> S : getResumen()
+  activate S
+  S -> R : getNombre()
+  activate R
+  R --> S : nombre
+  deactivate R
+  S -> S : calcularCantidadTotal()
+  activate S
+  loop para cada detalle de s
+    S -> DSS : d = get(k)
+    activate DSS
+    deactivate DSS
+    S -> DS : getCantidadSolicitada()
+    activate DS
+    DS --> S : cantidad
+    deactivate DS
+  end
+  deactivate S
+  S --> DO : resumen
+  deactivate S
+end
+DO --> A : resumenes
+deactivate DO
+@enduml

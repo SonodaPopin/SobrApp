@@ -1,0 +1,34 @@
+@startuml
+title DS1 - proponerHorario: creación de OrdenRetiro
+hide footbox
+skinparam shadowing false
+autonumber
+
+actor "Donante" as A
+participant "donante : Donante" as DO
+collections "excedentes :\nExcedente" as EXS
+participant "e : Excedente" as E
+participant "s : Solicitud" as S
+participant "o : OrdenRetiro" as O
+
+A -> DO : proponerHorario(idSolicitud, fecha, horaInicio, horaFin)
+activate DO
+loop para cada excedente, hasta encontrar s
+  DO -> EXS : e = get(i)
+  activate EXS
+  deactivate EXS
+  DO -> E : s = buscarSolicitud(idSolicitud)
+  activate E
+  deactivate E
+end
+DO -> S : crearOrdenRetiro(fecha, horaInicio, horaFin)
+activate S
+S -> O : <<create>>\nOrdenRetiro(fecha, horaInicio, horaFin)
+activate O
+O --> S
+deactivate O
+S --> DO : o
+deactivate S
+DO --> A : o
+deactivate DO
+@enduml
