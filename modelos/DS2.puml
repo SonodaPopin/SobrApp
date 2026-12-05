@@ -59,7 +59,7 @@ loop para cada s en abiertas
     deactivate DS
   end
   deactivate S
-  S --> DO : resumen
+  S --> DO : resumen(idSolicitud, nombre,\nfechaSolicitud, cantidadTotal)
   deactivate S
 end
 DO --> A : resumenes

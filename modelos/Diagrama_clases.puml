@@ -74,6 +74,7 @@ class OrdenRetiro {
   - horaFin : LocalTime
   - estado : EstadoOrdenRetiro
   ~ OrdenRetiro(fecha : LocalDate, horaInicio : LocalTime, horaFin : LocalTime)
+  - validarHorario() : void
   + getEstado() : EstadoOrdenRetiro
 }
 enum EstadoSolicitud {

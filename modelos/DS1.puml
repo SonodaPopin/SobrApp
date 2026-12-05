@@ -23,12 +23,24 @@ loop para cada excedente, hasta encontrar s
 end
 DO -> S : crearOrdenRetiro(fecha, horaInicio, horaFin)
 activate S
-S -> O : <<create>>\nOrdenRetiro(fecha, horaInicio, horaFin)
-activate O
-O --> S
-deactivate O
-S --> DO : o
+alt estado = ACEPTADA
+  S -> O : <<create>>\nOrdenRetiro(fecha, horaInicio, horaFin)
+  activate O
+  O -> O : validarHorario()
+  alt fecha > hoy y horaInicio < horaFin
+    O --> S
+    S --> DO : o
+    DO --> A : o
+  else fecha u horario no válidos (flujo 2a de CU3)
+    O --> S : error
+    S --> DO : error
+    DO --> A : "fecha u horario no válidos"
+  end
+  deactivate O
+else estado <> ACEPTADA
+  S --> DO : error
+  DO --> A : "la solicitud no está aceptada"
+end
 deactivate S
-DO --> A : o
 deactivate DO
 @enduml

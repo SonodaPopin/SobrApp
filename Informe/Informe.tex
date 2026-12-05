@@ -1,0 +1,488 @@
+\documentclass{article}
+\usepackage{geometry}
+\usepackage{float}
+\usepackage{titling}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{listings}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{pgfplotstable}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{longtable}
+\usepackage{comment}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{amssymb}
+
+\newcommand{\repo}{\url{https://github.com/SonodaPopin/SobrApp}}
+
+\lstset{
+  language=Java,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{blue!60!black}\bfseries,
+  commentstyle=\color{gray}\itshape,
+  breaklines=true,
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  columns=fullflexible
+}
+
+\begin{document}
+\begin{figure}
+    \centering
+    \includegraphics[width=1\linewidth]{HEADER.png}
+\end{figure}
+
+\begin{titlepage}
+\centering
+{\bfseries\Large Universidad de Concepción \par}
+{\bfseries\Large Departamento de Informática y Cs. de la Computación \par}
+{\bfseries\Large Ingeniería Civil Informática \par}
+\vspace{0.5cm}
+
+\vspace{3cm}
+{\Huge Proyecto  Semestral: Entrega 2 \\ \LARGE 503354-1 INGENIERIA DE SOFTWARE I \par}
+\vspace{1cm}
+
+\vfill
+{\Large Kaori Encina \par}
+{\Large Joaquín Hernández \par}
+{\Large Enzo Levancini \par}
+\vfill
+
+{\Large 4 de Diciembre de 2026 \par}
+\end{titlepage}
+
+\newpage
+
+\section{Introducción}
+Recapitulando la problemática del proyecto planteada para nuestro trabajo semestral, todos los días ferias libres, panaderías, restaurantes y almacenes de las comunas del país botan alimentos que todavía están en buen estado. Al mismo tiempo comedores comunitarios, ollas comunes y hogares de acogida no alcanzan a cubrir su demanda total de alimentos. Estos dos grupos se coordinan de manera informal ya sea por llamadas, grupos de WhatsApp o acuerdos de palabra, así que nadie lleva registro de qué hay realmente disponible, quién lo pidió ni cuándo se retira. Por eso se pierden alimentos que podían aprovecharse y muchas donaciones llegan tarde o no llegan.
+
+SobrApp ataca esta falta de información con un mecanismo de donación en cuatro pasos  y el sistema registra cada uno:
+
+\begin{enumerate}
+    \item \textbf{Publicación:} el Donante registra un excedente (descripción, tipo, cantidad, unidad y fecha de vencimiento).
+    \item \textbf{Solicitud:} un Receptor Verificado, es decir, una organización cuya habilitación fue comprobada, solicita una cantidad de uno o más excedentes.
+    \item \textbf{Aceptación:} el Donante revisa sus solicitudes abiertas, elige una y la ratifica. El sistema comprueba que las cantidades sigan disponibles y las reserva para que no se asignen dos veces.
+    \item \textbf{Retiro:} el Donante propone una fecha y franja horaria, queda creada una \emph{orden de retiro} y el Receptor retira los alimentos en el local del Donante.
+\end{enumerate}
+SobrApp no transporta alimentos ni cobra comisiones, su función es servir de canal intermediario para la donación de modo que cada paso y el estado de cada solicitud queden registrados.
+
+En la Entrega 1 se trabajó la etapa de base con la visión, los requisitos, los casos de uso, los diagramas de secuencia de sistema (DSS) y el esquema conceptual y en esta entrega actual se acogieron las observaciones recibidas sobre esas secciones. (Sección~\ref{sec:correcciones}). Los cambios principales fueron:
+\begin{itemize}
+    \item Se hizo explícito en esta introducción el mecanismo con que se concretan las donaciones.
+    \item El caso de uso «Consultar estado» pasó a llamarse «Consultar estado de solicitudes».
+    \item En la documentación de casos de uso, «Aceptar solicitud» ahora \emph{incluye} la consulta de solicitudes, la elección de una y su ratificación, en lugar de exigir la consulta como precondición, y tiene un único actor (el Donante).
+    \item En los DSS se eliminaron los mensajes de ejecución que el sistema enviaba a los actores. Las respuestas del sistema son ahora mensajes de retorno con datos.
+\end{itemize}
+
+La Sección~\ref{sec:correcciones} reune las correciones de la Entrega 1. Las Secciones~\ref{sec:ds} y~\ref{sec:clases} presentan los diagramas de secuencia de diseño y el diagrama de clases que se obtuvo a partir de ellos. La Sección~\ref{sec:impl} describe la implementación en Java, la Sección~\ref{sec:plan} compara lo planificado con lo que se hizo y la Sección~\ref{sec:conclusiones} contiene las conclusiones. El diagrama de casos de uso se hizo en draw.io y el resto en PlantUML. Las fuentes de todos están en la carpeta \texttt{/modelos} del repositorio.
+
+\section{Correcciones entrega 1}\label{sec:correcciones}
+
+\subsection{Requerimientos funcionales y no funcionales}
+
+Los requisitos se expresan según el rol del usuario que realiza cada acción, de acuerdo con los actores del diagrama de casos de uso (Figura~\ref{fig:diagrama.jpg}):
+\begin{itemize}
+    \item \textbf{Invitado:} persona que accede a SobrApp sin registrarse y solo puede consultar la oferta de excedentes.
+    \item \textbf{Receptor Verificado:} organización (comedor comunitario, olla común u hogar de acogida) cuya habilitación para recibir donaciones fue verificada. Hereda las capacidades del Invitado y además puede solicitar excedentes y dar seguimiento a sus solicitudes.
+    \item \textbf{Donante:} feria libre, panadería, restaurante o almacén que publica sus excedentes y gestiona las solicitudes que recibe.
+\end{itemize}
+
+\subsubsection{Requisitos funcionales}
+
+\textbf{Invitado}
+\begin{itemize}
+    \item \textbf{RF-01}: El sistema debe permitir a los Invitados consultar los excedentes de alimentos disponibles para donación.
+    \item \textbf{RF-02}: El sistema debe permitir a los Invitados filtrar los excedentes disponibles según su ubicación y/o tipo de excedente.
+\end{itemize}
+
+\textbf{Receptor Verificado}
+\begin{itemize}
+    \item \textbf{RF-03}: El sistema debe permitir a los Receptores Verificados solicitar uno o más excedentes disponibles, indicando la cantidad que necesitan de cada uno.
+    \item \textbf{RF-04}: El sistema debe permitir a los Receptores Verificados cancelar una solicitud de donación que hayan registrado.
+    \item \textbf{RF-05}: El sistema debe permitir a los Receptores Verificados consultar el estado de sus solicitudes de donación.
+    \item \textbf{RF-06}: El sistema debe permitir a los Receptores Verificados seleccionar el horario de recolección de una solicitud aceptada, a partir de la fecha y franja horaria propuestas por el Donante.
+\end{itemize}
+
+\textbf{Donante}
+\begin{itemize}
+    \item \textbf{RF-07}: El sistema debe permitir a los Donantes registrar excedentes de alimentos indicando descripción, tipo de alimento, cantidad, unidad de medida y fecha de vencimiento.
+    \item \textbf{RF-08}: El sistema debe permitir a los Donantes consultar las solicitudes abiertas sobre sus excedentes publicados.
+    \item \textbf{RF-09}: El sistema debe permitir a los Donantes aceptar una solicitud de donación.
+    \item \textbf{RF-10}: El sistema debe permitir a los Donantes proponer una fecha y franja horaria de retiro para una solicitud aceptada.
+    \item \textbf{RF-11}: El sistema debe permitir a los Donantes rechazar una solicitud de donación.
+    \item \textbf{RF-12}: El sistema debe permitir a los Donantes consultar su historial de donaciones.
+\end{itemize}
+
+\textbf{Sistema}
+\begin{itemize}
+    \item \textbf{RF-13}: El sistema debe verificar que la organización de un Receptor esté habilitada para recibir donaciones y solo debe permitir solicitar excedentes a los Receptores verificados.
+\end{itemize}
+
+La correspondencia entre requisitos funcionales, actores y casos de uso está en el Anexo~\ref{anx:rfcu}, y los requisitos no funcionales, en el Anexo~\ref{anx:rnf}.
+
+
+\subsection{Diagrama de casos de uso}
+En la Figura~\ref{fig:diagrama.jpg} se presenta el diagrama general de casos de uso del sistema SobrApp, el cual muestra las interacciones entre los distintos actores y las funcionalidades principales del sistema.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{DiagramaCU.drawio.png}
+    \caption{Diagrama de Casos de Uso del Sistema de Recolección de SobrApp.}
+    \label{fig:diagrama.jpg}
+\end{figure}
+
+\subsection{Documentación de caso de uso complejo}
+A continuación se documenta el caso de uso complejo \textit{Aceptar solicitud} (RF-09), junto con los dos casos de uso que incluye: \textit{Consultar solicitudes abiertas} (RF-08) y \textit{Proponer horario recolección} (RF-10). Los casos incluidos forman parte del escenario de aceptación y se invocan desde él; no se consideran precondiciones. La documentación de CU2 y CU3 está en el Anexo~\ref{anx:cu23}.
+
+\vspace{0.4cm}
+
+\textbf{CU1: Aceptar solicitud}
+\begin{itemize}
+    \item \textbf{Actor principal:} Donante.
+    \item \textbf{Personal involucrado e intereses:}
+    \begin{itemize}
+        \item \textbf{Donante:} Quiere revisar las solicitudes recibidas sobre sus excedentes y aceptar las que pueda entregar.
+    \end{itemize}
+    \item \textbf{Precondiciones:} El Donante está identificado en el sistema y tiene al menos un excedente publicado.
+    \item \textbf{Postcondiciones:} La solicitud queda en estado \textit{Aceptada}, queda registrada una propuesta de horario de recolección asociada a ella y se genera la notificación de aceptación para el Receptor Verificado (RNF-07).
+    \item \textbf{Escenario principal de éxito (flujo básico):}
+    \begin{enumerate}
+        \item El Donante indica que desea gestionar las solicitudes recibidas.
+        \item El sistema incluye «Consultar solicitudes abiertas».
+        \item El Donante elige una solicitud.
+        \item El sistema presenta el detalle de la solicitud: Receptor Verificado, excedentes y cantidades solicitadas.
+        \item El Donante ratifica la aceptación de la solicitud.
+        \item El sistema valida que los excedentes solicitados sigan disponibles, reserva las cantidades solicitadas y registra la solicitud como  \textit{Aceptada}.
+        \item El sistema incluye «Proponer horario recolección».
+        \item El sistema registra la notificación de aceptación y del horario propuesto para el Receptor Verificado.
+    \end{enumerate}
+    \item \textbf{Flujos alternativos:}
+
+    \textbf{2a. No hay solicitudes abiertas:}
+    \begin{enumerate}
+        \item El sistema informa que no existen solicitudes abiertas.
+        \item El caso de uso termina.
+    \end{enumerate}
+
+    \textbf{5a. El Donante no acepta la solicitud:}
+    \begin{enumerate}
+        \item El Donante vuelve a la lista de solicitudes y el flujo continúa desde el paso 3, o bien termina el caso de uso.
+        \item Si desea rechazarla formalmente, lo hace mediante el caso de uso «Rechazar solicitud».
+    \end{enumerate}
+
+    \textbf{6a. Algún excedente ya no está disponible:}
+    \begin{enumerate}
+        \item El sistema informa que el excedente ya fue asignado o retirado.
+        \item El sistema no acepta la solicitud, que sigue en estado Pendiente.
+        \item El caso de uso termina.
+    \end{enumerate}
+\end{itemize}
+
+\newpage
+
+\subsection{Diagramas de secuencia de sistema (DSS)}
+
+A continuación se insertan los diagramas de secuencia de sistema:
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\linewidth]{DSS-CU1.png}
+  \caption{DSS Aceptar solicitud.}
+  \label{fig:dss-cu1}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\linewidth]{DSS-CU2.png}
+  \caption{DSS Consultar solicitudes abiertas.}
+  \label{fig:dss-cu2}
+\end{figure}
+
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\linewidth]{DSS-CU3.png}
+  \caption{DSS Proponer horario recoleccion.}
+  \label{fig:dss-cu3}
+\end{figure}
+
+\subsection{Esquema conceptual}
+El esquema conceptual (Figura~\ref{fig:esquema}) se mantiene igual que en la Entrega 1. En esa entrega obtuvo el puntaje completo y la retroalimentación no tuvo observaciones sobre él, por lo que no se modificó. Es la base de los diagramas de secuencia y del diagrama de clases de esta entrega.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{EC.drawio.png}
+    \caption{Esquema conceptual de SobrApp.}
+    \label{fig:esquema}
+\end{figure}
+
+\newpage
+
+\subsection{Plan de trabajo de la Entrega 2}
+Período: 31 de octubre al 4 de diciembre de 2026. Se mantienen los mecanismos de coordinación de la Entrega 1 (reunión presencial los martes a las 14:00 y por Discord los jueves a las 21:00), con un cambio: en la última semana se creó un repositorio GitHub que reúne el código, los diagramas y el informe, y que reemplaza a la carpeta de Drive como fuente oficial.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{l X l l}
+\toprule
+\textbf{Semana} & \textbf{Tarea} & \textbf{Responsable} & \textbf{Fecha límite} \\
+\midrule
+2 (7--13 nov)       & Aplicar correcciones: requisitos y casos de uso & Kaori & 13-nov \\
+2 (7--13 nov)       & Aplicar correcciones: DSS y esquema conceptual & Enzo & 13-nov \\
+3 (14--20 nov)      & Diagramas de secuencia de diseño (creación y consulta) & Enzo / Joaquín & 20-nov \\
+4 (21--27 nov)      & Diagrama de clases derivado de los DS & Kaori & 24-nov \\
+4 (21--27 nov)      & Implementación en Java y demostración por consola & Joaquín / Kaori & 27-nov \\
+5 (28 nov--4 dic)   & Integrar informe y revisión cruzada de coherencia & Todo el equipo & 2-dic \\
+5 (28 nov--4 dic)   & Crear repositorio GitHub y subir código, diagramas e informe & Joaquín & 3-dic \\
+5 (4 dic)           & Entrega en Canvas & Joaquín & 4-dic \\
+\bottomrule
+\end{tabularx}
+\caption{Planificación de tareas de la Entrega 2.}
+\label{tab:plan}
+\end{table}
+
+
+\section{Diagramas de Secuencia}\label{sec:ds}
+Los diagramas de secuencia de diseño toman las operaciones de sistema de los DSS y asignan sus responsabilidades a objetos del esquema conceptual. Las operaciones de sistema las recibe directamente el objeto \texttt{Donante}, que es quien conoce los excedentes y, a través de ellos, las solicitudes. No se usó una clase controladora: la solicitud sobre la que se opera llega como parámetro (\texttt{idSolicitud}) en cada operación, y el \texttt{Donante} la ubica con \texttt{buscarSolicitud(idSolicitud)}. Las colecciones (los excedentes de un Donante y los detalles de una Solicitud) se representan como multiobjetos: el objeto dueño obtiene cada elemento con \texttt{get(i)} dentro de un fragmento \texttt{loop} y luego le envía el mensaje a ese elemento. Cada responsabilidad se asigna al \emph{Experto en información} (patrón GRASP), es decir, a la clase que tiene los datos. \texttt{Solicitud} es la \emph{Creadora} de \texttt{OrdenRetiro} porque la compone.
+
+Cada diagrama modela una sola operación de sistema de los DSS. DS1 es el diagrama centrado en la creación de objetos y DS2 el centrado en una consulta y cálculo, como pide la entrega.
+
+\subsection{DS1: creación de una orden de retiro}
+La Figura~\ref{fig:ds1} modela la operación \texttt{proponerHorario(idSolicitud, fecha, horaInicio, horaFin)} del DSS de CU3. El \texttt{Donante} recorre sus excedentes hasta encontrar la solicitud con ese id. Luego le pide a la \texttt{Solicitud}, que ya está aceptada, que cree la \texttt{OrdenRetiro} (mensaje «create»). La orden valida el horario en su constructor, como pide el flujo alternativo 2a de CU3.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{DS1.png}
+    \caption{DS1: proponerHorario, creación de OrdenRetiro.}
+    \label{fig:ds1}
+\end{figure}
+
+\subsection{DS2: consulta de solicitudes abiertas}
+La Figura~\ref{fig:ds2} cubre \texttt{consultarSolicitudesAbiertas()}, que no crea objetos. El \texttt{Donante} recorre sus excedentes. Cada \texttt{Excedente} recorre sus detalles y devuelve las solicitudes que siguen pendientes. Para armar el resumen, cada \texttt{Solicitud} obtiene el nombre de su \texttt{Receptor} y calcula la cantidad total solicitada, sumando sus detalles.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{DS2.png}
+    \caption{DS2: Consultar solicitudes abiertas.}
+    \label{fig:ds2}
+\end{figure}
+
+\section{Diagrama de clases}\label{sec:clases}
+
+El diagrama de la Figura~\ref{fig:clases} se obtuvo de los dos diagramas de secuencia. Cada mensaje recibido por un objeto se convirtió en un método de su clase. La operación \texttt{aceptarSolicitud} del DSS de CU1 no tiene un diagrama propio en esta entrega. Sus métodos (\texttt{aceptar}, \texttt{esSatisfacible}, \texttt{reservar} y \texttt{hayDisponible}) se asignaron con el mismo criterio de Experto en información: la \texttt{Solicitud} revisa sus detalles y cada \texttt{DetalleSolicitud} verifica y reserva la cantidad en su \texttt{Excedente}, que es quien conoce la cantidad y el estado. Cada flecha de navegabilidad corresponde a un objeto que envía mensajes a otro:
+\begin{itemize}
+    \item \texttt{Donante} $\rightarrow$ \texttt{Excedente}: en DS1 el Donante busca la solicitud entre sus excedentes y en DS2 los recorre para obtener las solicitudes abiertas.
+    \item \texttt{Solicitud} $\leftrightarrow$ \texttt{DetalleSolicitud}: bidireccional, porque en DS2 el detalle entrega su solicitud y la solicitud recorre sus detalles para calcular la cantidad total.
+    \item \texttt{DetalleSolicitud} $\leftrightarrow$ \texttt{Excedente}: bidireccional, porque en DS2 el excedente recorre sus detalles y, al aceptar una solicitud, el detalle verifica y reserva la cantidad en su excedente.
+    \item \texttt{Solicitud} $\rightarrow$ \texttt{Receptor}: en DS2 se obtiene el nombre del receptor. El Receptor no necesita conocer sus solicitudes en estos casos de uso, por lo que no se agregó la dirección inversa.
+    \item \texttt{Solicitud} $\blacklozenge\!\rightarrow$ \texttt{OrdenRetiro}: composición, porque la orden no existe sin su solicitud y es creada por ella.
+\end{itemize}
+La clase de asociación del esquema conceptual se convirtió en la clase \texttt{DetalleSolicitud}. \texttt{Donante} concentra las operaciones de sistema de los DSS (\texttt{consultarSolicitudesAbiertas}, \texttt{seleccionarSolicitud}, \texttt{aceptarSolicitud}, \texttt{rechazarSolicitud} y \texttt{proponerHorario}), todas con \texttt{idSolicitud} como parámetro cuando operan sobre una solicitud. Los estados se modelaron como enumeraciones.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Diagrama_clases.png}
+    \caption{Diagrama de clases de diseño.}
+    \label{fig:clases}
+\end{figure}
+
+\section{Implementación} \label{sec:impl}
+La implementación está en Java 17 y se encuentra en \repo. No usa bibliotecas externas, base de datos ni interfaz gráfica. El repositorio contiene:
+\begin{itemize}
+    \item \texttt{src/sobrapp/dominio/}: una clase por cada clase del diagrama (\texttt{Usuario}, \texttt{Donante}, \texttt{Receptor}, \texttt{Excedente}, \texttt{DetalleSolicitud}, \texttt{Solicitud}, \texttt{OrdenRetiro}) y las tres enumeraciones de estado. Las operaciones de sistema de los DSS son métodos de \texttt{Donante}.
+    \item \texttt{src/sobrapp/Main.java}: una demostración por consola que recorre el escenario principal y los flujos alternativos 2a de CU3 y 6a de CU1, y verifica cada resultado.
+    \item \texttt{modelos/}: las fuentes de los diagramas del informe (PlantUML y draw.io) y sus imágenes.
+\end{itemize}
+
+La navegabilidad se respeta en las referencias: una clase solo guarda un atributo hacia otra si el diagrama tiene una flecha en esa dirección. Por ejemplo, \texttt{Receptor} no tiene una lista de solicitudes. El extracto de \texttt{Solicitud} que corresponde a la aceptación (\texttt{aceptar}) y a DS1 (\texttt{crearOrdenRetiro}) está en el Anexo~\ref{anx:codigo}.
+
+Los comandos para compilar y ejecutar la demostración, desde la raíz del repositorio, están en el Anexo~\ref{anx:compilar}.
+La ejecución lista dos solicitudes abiertas, acepta la primera, rechaza un horario inválido, crea la orden de retiro y comprueba que la segunda solicitud ya no se puede aceptar porque sus excedentes quedaron reservados.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{image.png}
+    \caption{Captura de la consola}
+    \label{fig:placeholder}
+\end{figure}
+
+\section{Cumplimiento del plan de trabajo}\label{sec:plan}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.2cm} l l X}
+\toprule
+\textbf{Hito / tarea} & \textbf{Plan} & \textbf{Real} & \textbf{Observación} \\
+\midrule
+\multicolumn{4}{l}{\textit{Entrega 1}} \\
+Visión y requisitos & 10-sep & 10-sep & Cumplido. \\
+Casos de uso y documentación & 1-oct & 3-oct & Dos días de atraso por dudas include/extend. Se recuperó en la semana 4. \\
+DSS y esquema conceptual & 15-oct & 24-oct & Cumplido. \\
+Integración y entrega & 30-oct & 30-oct & Cumplido. La revisión final obligó a rehacer parte de los DSS. \\
+\midrule
+\multicolumn{4}{l}{\textit{Entrega 2}} \\
+Correcciones de la Entrega 1 & 13-nov & 16-nov & La retroalimentación llegó después de lo previsto. \\
+Diagramas de secuencia & 20-nov & 21-nov & Una iteración extra para definir la navegabilidad Solicitud--Detalle. \\
+Diagrama de clases & 24-nov & 24-nov & Cumplido. \\
+Implementación & 27-nov & 28-nov & Cumplido. Se agregó la demostración con verificaciones. \\
+Informe y revisión cruzada & 2-dic & 3-dic & Cumplido. \\
+Repositorio GitHub & 4-dic & 4-dic & Cumplido. Hasta entonces se trabajó en la carpeta de Drive. \\
+\bottomrule
+\end{tabularx}
+\caption{Plan versus ejecución.}
+\label{tab:planvsreal}
+\end{table}
+
+\textbf{Riesgos.} El riesgo de inconsistencia entre artefactos ocurrió: al cambiar la documentación de CU1, hubo que corregir su DSS, los DS y el diagrama de clases. La revisión cruzada prevista lo contuvo, y tener la mayoría de los diagramas como texto en PlantUML permitió regenerarlos rápido después de cada cambio. El riesgo de pérdida o desactualización de archivos se redujo al reunir todo en GitHub en la última semana. Apareció un riesgo nuevo, el retraso de la retroalimentación. Se mitigó empezando los diagramas de secuencia en paralelo con las correcciones.
+
+\textbf{Distribución y coordinación.} Cada artefacto tuvo un responsable y un revisor distinto. Kaori se encargó de los requisitos, los casos de uso y el diagrama de clases. Enzo se encargó de los DSS, el esquema conceptual y los diagramas de secuencia. Joaquín se encargó del repositorio, la implementación y la integración del informe. Las reuniones de los martes se usaron para revisar avances y reasignar trabajo, y las de los jueves para la revisión cruzada.
+
+\textbf{Participación.} Cada integrante tuvo a su cargo cerca de un tercio de las tareas del Cuadro~\ref{tab:plan}. Las tareas compartidas (diagramas de secuencia e implementación) se hicieron en parejas, lo que también sirvió para que cada integrante conociera el trabajo de los demás.
+
+
+\section{Conclusiones}\label{sec:conclusiones}
+
+En esta entrega SobrApp pasó del análisis al diseño y a una primera implementación. Primero se corrigieron los artefactos de la Entrega 1, y después se diseñaron dos diagramas de secuencia para operaciones del caso «Aceptar solicitud», uno que crea la orden de retiro y otro que consulta y calcula sobre solicitudes ya existentes. De esos diagramas salió el diagrama de clases, y a partir de él se escribió en Java un código que sigue los flujos documentados.
+
+Al corregir la Entrega 1 se aclaró que un caso de uso incluido es parte del flujo del caso base y no una precondición. Cuando «Consultar solicitudes abiertas» pasó de las precondiciones al flujo de «Aceptar solicitud», el caso empezó a describir la interacción completa y su DSS se simplificó. En los DSS, además, el sistema aparecía invocando operaciones sobre los actores, y corregirlo obligó a distinguir entre una operación de sistema y los datos que el sistema devuelve.
+
+Los diagramas de secuencia fueron los que más aportaron. Al asignar cada mensaje hubo que decidir cosas que el esquema conceptual dejaba abiertas, como quién verifica la disponibilidad, quién crea la orden de retiro y cómo evitar que se reserve solo una parte de una solicitud. También fueron los que más trabajo costaron, porque cada cambio de responsabilidad obligaba a redibujar el diagrama.
+
+Como el diagrama de clases se derivó de los DS en vez de dibujarse antes, los métodos de las operaciones diseñadas (\texttt{proponerHorario} y \texttt{consultarSolicitudesAbiertas}) tienen un mensaje que los justifica, y cada flecha de navegabilidad tiene una razón. Los métodos de \texttt{aceptarSolicitud} se asignaron con el criterio de Experto en información, sin un DS propio. Su límite es el alcance. Cubre solo los tres casos de uso diseñados, así que clases como \texttt{Receptor} todavía tienen pocas responsabilidades, que van a crecer cuando se diseñen «Solicitar donación» y «Cancelar solicitud».
+
+Pasar del diseño al código fue directo, lo que indica que el diseño tenía el detalle suficiente. Aun así, al programar apareció un problema que los diagramas no mostraban. Si el constructor de \texttt{OrdenRetiro} no valida el horario, la solicitud puede terminar asociada a una orden inválida, y por eso la validación se dejó en el constructor.
+
+Lo más difícil fue mantener coherentes siete artefactos que dependen entre sí mientras se hacían las correcciones y el trabajo nuevo al mismo tiempo. Para eso ayudó tener casi todos los diagramas en PlantUML (Sección~\ref{sec:plan}). El modelado también le dio orden al avance, porque cada artefacto acotó las opciones del siguiente y al implementar casi no hubo que tomar decisiones nuevas. Lo que sigue es extender el diseño a los casos de uso del Receptor, agregar las notificaciones e incorporar pruebas automatizadas.
+
+\appendix
+\renewcommand{\appendixname}{Anexo}
+
+\section{Correspondencia entre requisitos y casos de uso}\label{anx:rfcu}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Requisito} & \textbf{Actor} & \textbf{Caso de uso asociado} \\
+\midrule
+RF-01 & Invitado & Consultar excedentes \\
+RF-02 & Invitado & Filtrar búsqueda (por ubicación / por excedente) \\
+RF-03 & Receptor Verificado & Solicitar donación \\
+RF-04 & Receptor Verificado & Cancelar solicitud \\
+RF-05 & Receptor Verificado & Consultar estado de solicitudes \\
+RF-06 & Receptor Verificado & Seleccionar horario de recolección \\
+RF-07 & Donante & Registrar excedentes \\
+RF-08 & Donante & Consultar solicitudes abiertas \\
+RF-09 & Donante & Aceptar solicitud \\
+RF-10 & Donante & Proponer horario recolección \\
+RF-11 & Donante & Rechazar solicitud \\
+RF-12 & Donante & Consultar historial de donaciones \\
+RF-13 & -- & Validación dentro de Solicitar donación \\
+\bottomrule
+\end{tabularx}
+\caption{Correspondencia entre requisitos funcionales, actores y casos de uso.}
+\label{tab:rf-cu}
+\end{table}
+
+\section{Requisitos no funcionales}\label{anx:rnf}
+\begin{itemize}
+    \item \textbf{RNF-01 (Usabilidad)}: Un usuario sin experiencia previa debe poder completar las tareas principales de su rol (consultar excedentes como Invitado, solicitar un excedente como Receptor Verificado y registrar un excedente como Donante) en un máximo de 5 minutos y sin capacitación.
+    \item \textbf{RNF-02 (Rendimiento)}: El sistema debe responder las consultas y operaciones principales en un máximo de 3 segundos en el 95\,\% de los casos, con hasta 200 usuarios conectados simultáneamente.
+    \item \textbf{RNF-03 (Seguridad)}: El sistema debe exigir autenticación con usuario y contraseña a Receptores y Donantes, almacenar las contraseñas cifradas (hash) y transmitir toda la información mediante conexión segura (HTTPS/TLS).
+    \item \textbf{RNF-04 (Privacidad)}: El sistema debe tratar los datos personales de los usuarios (nombre, teléfono, correo, comuna y dirección) conforme a la Ley 21.719 de protección de datos personales de Chile, pidiendo el consentimiento al registrarse y permitiendo al usuario acceder, rectificar y eliminar sus datos. La dirección del Donante solo debe mostrarse al Receptor Verificado cuya solicitud fue aceptada.
+    \item \textbf{RNF-05 (Disponibilidad)}: El sistema debe estar disponible al menos el 99\,\% del tiempo en cada mes calendario, excluyendo los mantenimientos programados.
+    \item \textbf{RNF-06 (Portabilidad)}: El sistema debe funcionar en las dos últimas versiones de Chrome, Firefox, Safari y Edge, y en la aplicación móvil para Android 10 o superior e iOS 15 o superior.
+    \item \textbf{RNF-07 (Notificaciones)}: El sistema debe notificar dentro de la aplicación, en un máximo de 1 minuto, los eventos que afectan a cada usuario: al Donante, cuando recibe una solicitud o cuando una solicitud es cancelada; al Receptor Verificado, cuando su solicitud es aceptada o rechazada y cuando se propone un horario de retiro.
+    \item \textbf{RNF-08 (Localización)}: El sistema debe estar disponible solo en español, operar con las comunas de Chile y manejar fechas y horas en la zona horaria chilena.
+\end{itemize}
+
+\section{Documentación de los casos de uso incluidos}\label{anx:cu23}
+\textbf{CU2: Consultar solicitudes abiertas (incluido en CU1)}
+\begin{itemize}
+    \item \textbf{Actor principal:} Donante.
+    \item \textbf{Personal involucrado e intereses:}
+    \begin{itemize}
+        \item \textbf{Donante:} Quiere ver las solicitudes pendientes sobre sus excedentes publicados para poder gestionarlas.
+    \end{itemize}
+    \item \textbf{Precondiciones:} El Donante está identificado en el sistema.
+    \item \textbf{Postcondiciones:} No hay cambios en el sistema; el Donante conoce las solicitudes en estado \textit{Pendiente} asociadas a sus excedentes.
+    \item \textbf{Escenario principal de éxito (flujo básico):}
+    \begin{enumerate}
+        \item El sistema presenta la lista de solicitudes en estado \textit{Pendiente} asociadas a los excedentes del Donante, indicando el Receptor Verificado y la fecha de cada una.
+        \item El sistema retorna el control al caso de uso «Aceptar solicitud».
+    \end{enumerate}
+    \item \textbf{Flujos alternativos:}
+
+    \textbf{1a. No hay solicitudes pendientes:}
+    \begin{enumerate}
+        \item El sistema informa que no existen solicitudes abiertas.
+        \item El sistema retorna el control al caso de uso «Aceptar solicitud».
+    \end{enumerate}
+\end{itemize}
+
+\textbf{CU3: Proponer horario recolección (incluido en CU1)}
+\begin{itemize}
+    \item \textbf{Actor principal:} Donante.
+    \item \textbf{Personal involucrado e intereses:}
+    \begin{itemize}
+        \item \textbf{Donante:} Quiere fijar una fecha y franja horaria viable para entregar los excedentes.
+    \end{itemize}
+    \item \textbf{Precondiciones:} Existe una solicitud en estado \textit{Aceptada} sin horario de recolección registrado.
+    \item \textbf{Postcondiciones:} Queda registrada una orden de retiro asociada a la solicitud, con fecha de retiro, hora de inicio y hora de fin.
+    \item \textbf{Escenario principal de éxito (flujo básico):}
+    \begin{enumerate}
+        \item El Donante indica la fecha de retiro y la franja horaria (hora de inicio y hora de fin).
+        \item El sistema valida que la fecha sea posterior a la actual y que la hora de inicio sea anterior a la hora de fin.
+        \item El sistema registra la orden de retiro.
+        \item El sistema retorna el control al caso de uso «Aceptar solicitud».
+    \end{enumerate}
+    \item \textbf{Flujos alternativos:}
+
+    \textbf{2a. Fecha u horario no válidos:}
+    \begin{enumerate}
+        \item El sistema informa que la fecha o franja horaria indicada no es válida.
+        \item El flujo continúa desde el paso 1.
+    \end{enumerate}
+\end{itemize}
+
+\section{Extracto de \texttt{Solicitud}}\label{anx:codigo}
+\begin{lstlisting}
+public void aceptar() {
+    if (!estaAbierta()) throw new IllegalStateException("La solicitud no esta abierta");
+    for (DetalleSolicitud d : detalles) {
+        if (!d.esSatisfacible())
+            throw new IllegalStateException("El excedente "
+                + d.getExcedente().getDescripcion() + " ya fue asignado o retirado");
+    }
+    for (DetalleSolicitud d : detalles) d.reservar();
+    estado = EstadoSolicitud.ACEPTADA;
+}
+
+public OrdenRetiro crearOrdenRetiro(LocalDate fecha, LocalTime horaInicio, LocalTime horaFin) {
+    if (estado != EstadoSolicitud.ACEPTADA)
+        throw new IllegalStateException("Solo una solicitud aceptada puede tener orden de retiro");
+    if (ordenRetiro != null) throw new IllegalStateException("La solicitud ya tiene orden de retiro");
+    ordenRetiro = new OrdenRetiro(fecha, horaInicio, horaFin);
+    return ordenRetiro;
+}
+\end{lstlisting}
+
+\section{Compilación y ejecución}\label{anx:compilar}
+\begin{lstlisting}[language=bash, numbers=none]
+javac -d out $(find src -name "*.java")
+java -cp out sobrapp.Main
+\end{lstlisting}
+
+\end{document}
+
